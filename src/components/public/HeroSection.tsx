@@ -17,7 +17,7 @@ export function HeroSection({
   onLogout,
 }: HeroSectionProps) {
   return (
-    <section className="relative pt-11 pb-5 sm:pt-14 sm:pb-8 text-center">
+    <section className="relative pt-8 pb-4 text-center sm:pt-14 sm:pb-5">
       {/* Admin Quick Action (Only visible when admin is logged in) */}
       {isAdmin && (
         <div className="flex items-center justify-end gap-2 max-w-4xl mx-auto px-4 mb-3 animate-in fade-in duration-200">
@@ -50,13 +50,13 @@ export function HeroSection({
           width={664}
           height={128}
           priority
-          className="h-8 w-auto select-none sm:h-10"
+          className="h-8 w-auto select-none"
         />
-        <DamaraLogo className="w-full max-w-[320px] sm:max-w-[440px] md:max-w-[520px] h-auto select-none" />
+        <DamaraLogo className="h-auto w-full max-w-[320px] select-none sm:max-w-[360px]" />
       </div>
 
       {/* Subtitle / Welcome Text */}
-      <p className="mt-2.5 text-[11px] sm:text-sm md:text-base text-amber-50/90 max-w-md sm:max-w-xl mx-auto px-6 leading-relaxed font-medium">
+      <p className="mx-auto mt-2 max-w-xl px-6 text-xs font-normal leading-4 text-[#FAFAFA]">
         {isAdmin ? (
           <>
             Panel Pengelolaan Lowongan Magang BEM FTMM UNAIR.

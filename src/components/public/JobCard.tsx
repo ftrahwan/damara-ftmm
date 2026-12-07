@@ -9,8 +9,6 @@ import {
   ExternalLink,
   MoreHorizontal,
   Edit,
-  EyeOff,
-  Eye,
   Trash2,
   Bookmark,
   BookmarkCheck,
@@ -22,7 +20,7 @@ interface JobCardProps {
   isBookmarked?: boolean;
   onToggleBookmark?: (id: string) => void;
   onEdit?: (job: Vacancy) => void;
-  onToggleStatus?: (id: string, currentStatus: boolean) => void;
+
   onDelete?: (job: Vacancy) => void;
 }
 
@@ -32,7 +30,7 @@ export function JobCard({
   isBookmarked = false,
   onToggleBookmark,
   onEdit,
-  onToggleStatus,
+
   onDelete,
 }: JobCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,13 +55,11 @@ export function JobCard({
 
   return (
     <article
-      className={`relative glass-card rounded-xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 ${
-        !job.is_active ? 'opacity-70 border-dashed border-stone-500/50' : ''
-      }`}
+      className="relative glass-card flex flex-col justify-between rounded-lg p-4 transition-all duration-200"
     >
       <div>
         {/* Top Row: Prodi Badges & Actions */}
-        <div className="flex items-start justify-between gap-2 mb-3.5">
+        <div className="mb-3 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {job.prodi_tags && job.prodi_tags.length > 0 ? (
               job.prodi_tags.map((tag) => {
@@ -72,7 +68,7 @@ export function JobCard({
                   <span
                     key={tag}
                     style={{ backgroundColor: style.bgHex, color: style.textColor }}
-                    className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold shadow-xs tracking-wide"
+                    className="inline-flex items-center rounded-full px-3 py-0.5 text-[8px] font-bold tracking-wide"
                   >
                     {tag}
                   </span>
@@ -84,12 +80,6 @@ export function JobCard({
               </span>
             )}
 
-            {/* Inactive Badge for Admin */}
-            {isAdmin && !job.is_active && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-stone-700/80 text-stone-300 border border-stone-500/40">
-                Nonaktif
-              </span>
-            )}
           </div>
 
           <div className="flex items-center gap-1">
@@ -98,10 +88,10 @@ export function JobCard({
               <button
                 type="button"
                 onClick={() => onToggleBookmark(job.id)}
-                className={`p-1.5 rounded-xl transition-all cursor-pointer ${
+                className={`rounded-lg p-1 transition-all cursor-pointer ${
                   isBookmarked
-                    ? 'text-[#F4C542] bg-[#F4C542]/20'
-                    : 'text-stone-400 hover:text-stone-200 hover:bg-white/10'
+                    ? 'bg-[#F4C542]/20 text-[#F4C542]'
+                    : 'text-[#DEBE7E]/70 hover:bg-white/10 hover:text-white'
                 }`}
                 title={isBookmarked ? 'Hapus dari tersimpan' : 'Simpan lowongan ini'}
                 aria-label={isBookmarked ? 'Hapus dari tersimpan' : 'Simpan lowongan ini'}
@@ -142,26 +132,6 @@ export function JobCard({
                       <span>Edit Lowongan</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onToggleStatus?.(job.id, job.is_active);
-                      }}
-                      className="flex w-full items-center gap-2 px-3 py-2 rounded-xl text-stone-200 hover:bg-[#B07A3C]/40 hover:text-white transition-colors cursor-pointer"
-                    >
-                      {job.is_active ? (
-                        <>
-                          <EyeOff className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Nonaktifkan</span>
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Aktifkan</span>
-                        </>
-                      )}
-                    </button>
 
                     <div className="my-1 border-t border-white/10" />
 
@@ -184,19 +154,19 @@ export function JobCard({
         </div>
 
         {/* Job Title */}
-        <h3 className="font-heading font-bold text-lg sm:text-xl text-[#fffaf0] leading-snug tracking-tight mb-2">
+        <h3 className="mb-2 font-sans text-[18px] font-bold leading-5 tracking-tight text-[#FAFAFA]">
           {job.title}
         </h3>
 
         {/* Company & Location Metadata */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-200/80 mb-3">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#E4E4E4]">
           <div className="flex items-center gap-1.5 font-medium">
-            <Building2 className="w-3.5 h-3.5 text-[#D9B26A]" />
+            <Building2 className="h-3 w-3 text-[#E4E4E4]" />
             <span>{job.company}</span>
           </div>
           {job.location && (
             <div className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-[#D9B26A]/80" />
+              <MapPin className="h-3 w-3 text-[#E4E4E4]" />
               <span>{job.location}</span>
             </div>
           )}
@@ -204,14 +174,14 @@ export function JobCard({
 
         {/* Description */}
         {job.description && (
-          <p className="text-[11px] leading-relaxed text-stone-200/75 line-clamp-3 mb-4 font-normal">
+          <p className="mb-4 line-clamp-3 text-xs font-normal leading-4 text-stone-200/75">
             {job.description}
           </p>
         )}
       </div>
 
       {/* Card Footer: Date & "Lebih Lengkap ↗" Button */}
-      <div className="pt-3 border-t border-amber-100/10 flex items-center justify-between gap-3 mt-2">
+      <div className="mt-1 flex items-center justify-between gap-2">
         <span className="text-[10px] font-medium text-stone-300/75">
           {formattedDate}
         </span>
@@ -220,10 +190,10 @@ export function JobCard({
           href={job.source_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg glass-btn-primary text-[11px] font-bold shadow-md cursor-pointer transition-all hover:scale-105 active:scale-95"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg glass-btn-primary px-3 py-2 text-xs font-bold transition-colors active:scale-95"
         >
           <span>Lebih Lengkap</span>
-          <ExternalLink className="w-3.5 h-3.5" />
+          <ExternalLink className="h-3 w-3" />
         </a>
       </div>
     </article>

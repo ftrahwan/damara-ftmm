@@ -14,9 +14,7 @@ import {
   subscribeToVacancies,
 } from '@/lib/data-service';
 import { Vacancy } from '@/lib/types';
-import { ChevronLeft, ChevronRight, AlertCircle, RefreshCw } from 'lucide-react';
-
-const ITEMS_PER_PAGE = 6;
+import { AlertCircle, RefreshCw } from 'lucide-react';
 const BOOKMARK_STORAGE_KEY = 'damara_bookmarked_ids';
 
 function DamaraApp() {
@@ -50,6 +48,23 @@ function DamaraApp() {
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(3);
+
+  useEffect(() => {
+    const mobileQuery = window.matchMedia('(max-width: 767px)');
+    const tabletQuery = window.matchMedia('(min-width: 768px) and (max-width: 1023px)');
+    const updatePageSize = () => {
+      setItemsPerPage(mobileQuery.matches ? 3 : tabletQuery.matches ? 6 : 9);
+    };
+
+    updatePageSize();
+    mobileQuery.addEventListener('change', updatePageSize);
+    tabletQuery.addEventListener('change', updatePageSize);
+    return () => {
+      mobileQuery.removeEventListener('change', updatePageSize);
+      tabletQuery.removeEventListener('change', updatePageSize);
+    };
+  }, []);
 
   // Load client localStorage after hydration
   useEffect(() => {
@@ -129,29 +144,31 @@ function DamaraApp() {
 
   // Handle student bookmark toggle
   const handleToggleBookmark = (id: string) => {
-    setBookmarkedIds((prev) => {
-      let updated: string[];
-      if (prev.includes(id)) {
-        updated = prev.filter((item) => item !== id);
-        addToast('Lowongan dihapus dari tersimpan.', 'info');
-      } else {
-        updated = [...prev, id];
-        addToast('Lowongan disimpan ke daftar favorit!', 'success');
-      }
-      try {
-        localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify(updated));
-      } catch (e) {
-        console.error('Failed to save bookmark:', e);
-      }
-      return updated;
-    });
+    const isBookmarked = bookmarkedIds.includes(id);
+    const updated = isBookmarked
+      ? bookmarkedIds.filter((item) => item !== id)
+      : [...bookmarkedIds, id];
+
+    setBookmarkedIds(updated);
+    addToast(
+      isBookmarked
+        ? 'Lowongan dihapus dari tersimpan.'
+        : 'Lowongan disimpan ke daftar favorit!',
+      isBookmarked ? 'info' : 'success',
+    );
+
+    try {
+      localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify(updated));
+    } catch (e) {
+      console.error('Failed to save bookmark:', e);
+    }
   };
 
   // Filter vacancies based on search query, selected prodi, and bookmarks
   const filteredVacancies = useMemo(() => {
     // Only verified active vacancies appear publicly; unknown rows stay hidden.
     let result = vacancies.filter(
-      (v) => v.is_active && (!v.vacancy_status || v.vacancy_status === 'active')
+      (v) => v.vacancy_status === 'active'
     );
 
     // Filter by bookmarks if 'saved' tab is active
@@ -177,22 +194,31 @@ function DamaraApp() {
   }, [vacancies, searchQuery, selectedProdi, bookmarkedIds]);
 
   // Pagination calculation
-  const totalPages = Math.max(1, Math.ceil(filteredVacancies.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredVacancies.length / itemsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedVacancies = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredVacancies.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredVacancies, currentPage]);
+    const start = (safeCurrentPage - 1) * itemsPerPage;
+    return filteredVacancies.slice(start, start + itemsPerPage);
+  }, [filteredVacancies, safeCurrentPage, itemsPerPage]);
+
+  const paginationPages = totalPages <= 3
+    ? Array.from({ length: totalPages }, (_, index) => index + 1)
+    : safeCurrentPage <= 3
+      ? [1, 2, 3]
+      : Array.from(
+          { length: 3 },
+          (_, index) => Math.min(totalPages - 2, safeCurrentPage - 1) + index,
+        );
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between">
-      {/* Main Container */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen">
+      <main className="mx-auto w-full max-w-[1072px] px-6 sm:px-6 lg:px-4">
         {/* Hero Section */}
         <HeroSection />
 
-        <div className="space-y-5 pb-12 sm:pb-16">
+        <div className="space-y-3 pb-12 sm:space-y-4 sm:pb-16">
           {/* Search Bar */}
-          <div className="px-2">
+          <div>
             <SearchBar
               value={searchQuery}
               onChange={(q) => {
@@ -214,8 +240,8 @@ function DamaraApp() {
           />
 
           {/* Section Header */}
-          <div className="flex items-center justify-between px-2 pt-2">
-            <h2 className="font-heading font-bold text-base sm:text-xl text-[#fffaf0] tracking-tight">
+          <div className="flex items-center justify-between pt-2">
+            <h2 className="font-heading font-bold text-base text-[#fffaf0] tracking-tight">
               {selectedProdi === 'saved' ? 'Lowongan Tersimpan' : 'Daftar Lowongan'}
             </h2>
           </div>
@@ -255,8 +281,7 @@ function DamaraApp() {
             />
           ) : (
             <>
-              {/* Job Cards Responsive Grid: Mobile 1 col, Tablet 2 col, Desktop 3 col */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {paginatedVacancies.map((job) => (
                   <JobCard
                     key={job.id}
@@ -269,42 +294,31 @@ function DamaraApp() {
 
               {/* Pagination Controls */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 pt-6">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-stone-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-all"
-                    aria-label="Halaman sebelumnya"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                <nav aria-label="Navigasi halaman lowongan" className="flex items-center justify-center gap-1 pt-2">
+                  {paginationPages.map((pageNum) => (
                     <button
                       key={pageNum}
                       type="button"
                       onClick={() => setCurrentPage(pageNum)}
-                      className={`w-9 h-9 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer ${
-                        currentPage === pageNum
-                          ? 'glass-pill-active scale-110 shadow-md'
-                          : 'glass-pill'
+                      aria-current={safeCurrentPage === pageNum ? 'page' : undefined}
+                      className={`h-8 min-w-8 rounded-full px-2 text-xs font-bold transition-colors ${
+                        safeCurrentPage === pageNum ? 'glass-pill-active' : 'glass-pill'
                       }`}
                     >
                       {pageNum}
                     </button>
                   ))}
-
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                    className="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-stone-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-all"
-                    aria-label="Halaman berikutnya"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+                  {totalPages > 3 && (
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
+                      className="glass-pill inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-full px-2 text-xs text-[#DEBE7E]"
+                      aria-label="Halaman berikutnya"
+                    >
+                      ...
+                    </button>
+                  )}
+                </nav>
               )}
             </>
           )}
