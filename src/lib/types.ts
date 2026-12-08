@@ -6,8 +6,7 @@ export type ProdiName =
   | 'Rekayasa Nano';
 
 export type VacancyStatus = 'active' | 'closed' | 'unknown';
-export type VacancySource = 'linkedin' | 'manual';
-export type WorkMode = 'remote' | 'hybrid' | 'on-site';
+
 
 /** @deprecated Use VacancyStatus instead */
 export type JobStatus = 'ACTIVE' | 'INACTIVE';
@@ -35,23 +34,18 @@ export interface Vacancy {
   source_url: string;
   description: string;
   prodi_tags: string[];
-  is_active: boolean;
+
   created_at: string;
   updated_at: string;
 
   // ── Automated tracker fields ──────────────────────────────────────────────
-  /** Source of the vacancy: 'linkedin' for auto-ingested, 'manual' for hand-entered */
-  source?: VacancySource;
+
   /** Stable job identifier from the source platform (e.g. LinkedIn job ID) */
   source_job_id?: string | null;
-  /** Work arrangement */
-  work_mode?: WorkMode | null;
-  /** Direct application URL (may differ from the LinkedIn listing URL) */
-  apply_url?: string | null;
+
   /** Human-readable explanation of why this job matched the target programs */
   match_reason?: string | null;
-  /** Date the job was first published on LinkedIn, if available */
-  posted_at?: string | null;
+
   /** Timestamp of first discovery by the automation script */
   first_seen_at?: string | null;
   /** Timestamp of most recent observation in a job alert email */
@@ -77,7 +71,7 @@ export interface VacancyFormData {
   source_url: string;
   description: string;
   prodi_tags: string[];
-  is_active?: boolean;
+
   deadline?: string | null;
   status?: JobStatus;
   program_ids?: string[];

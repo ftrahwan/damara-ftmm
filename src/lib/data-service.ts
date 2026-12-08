@@ -88,7 +88,6 @@ export async function getPublicVacancies(params: FilterParams = {}): Promise<Vac
       let query = supabase
         .from('vacancies')
         .select('*')
-        .eq('is_active', true)
         .eq('vacancy_status', 'active')
         .order('created_at', { ascending: false });
 
@@ -115,7 +114,7 @@ export async function getPublicVacancies(params: FilterParams = {}): Promise<Vac
 
   // Development-only fallback; unknown and closed rows are not public listings.
   let items = getLocalVacancies().filter(
-    (v) => v.is_active && (!v.vacancy_status || v.vacancy_status === 'active')
+    (v) => v.vacancy_status === 'active'
   );
 
   if (searchQuery.trim()) {
@@ -209,7 +208,6 @@ export async function createVacancy(formData: VacancyFormData): Promise<Vacancy>
           description: formData.description || '',
           source_url: formData.source_url,
           prodi_tags: formData.prodi_tags,
-          is_active: formData.is_active ?? true,
         })
         .select()
         .single();
@@ -236,7 +234,6 @@ export async function createVacancy(formData: VacancyFormData): Promise<Vacancy>
     description: formData.description || '',
     source_url: formData.source_url,
     prodi_tags: formData.prodi_tags,
-    is_active: formData.is_active ?? true,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -265,7 +262,6 @@ export async function updateVacancy(id: string, formData: VacancyFormData): Prom
           description: formData.description || '',
           source_url: formData.source_url,
           prodi_tags: formData.prodi_tags,
-          is_active: formData.is_active ?? true,
           updated_at: new Date().toISOString(),
         })
         .eq('id', id)
@@ -303,7 +299,6 @@ export async function updateVacancy(id: string, formData: VacancyFormData): Prom
     description: formData.description || '',
     source_url: formData.source_url,
     prodi_tags: formData.prodi_tags,
-    is_active: formData.is_active ?? list[index].is_active,
     updated_at: new Date().toISOString(),
   };
 
@@ -312,33 +307,6 @@ export async function updateVacancy(id: string, formData: VacancyFormData): Prom
   return updated;
 }
 
-/**
- * Toggle Vacancy Status (Active <-> Inactive)
- */
-export async function toggleVacancyStatus(id: string, newStatus: boolean): Promise<void> {
-  const supabase = createClient();
-
-  if (supabase) {
-    try {
-      const { error } = await supabase
-        .from('vacancies')
-        .update({ is_active: newStatus, updated_at: new Date().toISOString() })
-        .eq('id', id);
-
-      if (error) throw error;
-    } catch (e) {
-      console.warn('Supabase toggleVacancyStatus failed, toggling locally:', e);
-    }
-  }
-
-  const list = getLocalVacancies();
-  const target = list.find((v) => v.id === id);
-  if (target) {
-    target.is_active = newStatus;
-    target.updated_at = new Date().toISOString();
-    saveLocalVacancies(list);
-  }
-}
 
 /**
  * Delete a Vacancy
@@ -371,7 +339,6 @@ export const createJob = async (data: Record<string, unknown>) => {
     source_url: (data.source_url as string) || '',
     description: (data.description as string) || '',
     prodi_tags: (data.prodi_tags as string[]) || (data.program_ids ? ['Robotika & AI'] : []),
-    is_active: data.status === 'ACTIVE' || data.is_active === true,
   });
 };
 export const updateJob = async (id: string, data: Record<string, unknown>) => {
@@ -382,12 +349,8 @@ export const updateJob = async (id: string, data: Record<string, unknown>) => {
     source_url: (data.source_url as string) || '',
     description: (data.description as string) || '',
     prodi_tags: (data.prodi_tags as string[]) || ['Robotika & AI'],
-    is_active: data.status === 'ACTIVE' || data.is_active === true,
   });
 };
-export const toggleJobStatus = async (id: string, statusOrBool: boolean | string) => {
-  const isActive = typeof statusOrBool === 'boolean' ? statusOrBool : statusOrBool === 'ACTIVE';
-  return toggleVacancyStatus(id, isActive);
-};
+
 export const deleteJob = deleteVacancy;
 
